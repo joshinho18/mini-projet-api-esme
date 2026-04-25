@@ -4,6 +4,8 @@ from dotenv import load_dotenv
 from google.cloud import storage
 from datetime import datetime
 from fastapi import FastAPI
+import vertexai
+from vertexai.generative_models import GenerativeModel
 
 load_dotenv()
 
@@ -38,6 +40,17 @@ def write_data(data):
         content_type="application/json"
     )
 
+def generate_poem():
+    vertexai.init(
+        project="project-872b8442-97ae-4fad-8ca",
+        location="europe-west1"
+    )
+
+    model = GenerativeModel("gemini-2.5-flash")
+    prompt = "Écris un  petit poème sur les projets en groupe en informatique en étude supérieur."
+    response = model.generate_content(prompt)
+    return response.text
+
 @app.get("/data")
 def get_data():
     return {"data": read_data()}
@@ -57,3 +70,8 @@ def hello():
 @app.get("/status")
 def status():
     return {"server_time": datetime.now().isoformat()}
+
+@app.get("/poem")
+def get_poem():
+    poem = generate_poem()
+    return poem.split("\n")
