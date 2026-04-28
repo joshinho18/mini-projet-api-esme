@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mini Projet API</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+    header { background: #1e293b; padding: 1.5rem 2rem; border-bottom: 1px solid #334155; }
+    header h1 { font-size: 1.4rem; color: #38bdf8; }
+    main { max-width: 900px; margin: 2rem auto; padding: 0 1rem; display: grid; gap: 1.5rem; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.5rem; }
+    .card h2 { font-size: 1rem; color: #94a3b8; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { background: #0f172a; color: #64748b; text-align: left; padding: 0.5rem; }
+    td { padding: 0.5rem; border-top: 1px solid #334155; }
+    input { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem; color: #e2e8f0; font-size: 0.9rem; width: 100%; margin-bottom: 0.5rem; }
+    button { background: #0284c7; color: white; border: none; border-radius: 8px; padding: 0.6rem 1.2rem; cursor: pointer; }
+    .poem-box { background: #0f172a; border-radius: 8px; padding: 1rem; white-space: pre-wrap; color: #cbd5e1; min-height: 80px; }
+  </style>
+</head>
+<body>
+  <header><h1>Mini Projet API</h1></header>
+  <main>
+    <div class="card">
+      <h2>Données</h2>
+      <div id="table-container">Chargement...</div>
+    </div>
+    <div class="card">
+      <h2>Ajouter une entrée</h2>
+      <input type="text" id="entry-name" placeholder="Nom" />
+      <input type="text" id="entry-value" placeholder="Valeur" />
+      <button onclick="addEntry()">Ajouter</button>
+    </div>
+    <div class="card">
+      <h2>Générer un poème</h2>
+      <input type="text" id="poem-topic" placeholder="Thème..." />
+      <button onclick="loadPoem()">Générer</button>
+      <div id="poem-box" class="poem-box" style="margin-top:1rem">Le poème apparaîtra ici...</div>
+    </div>
+  </main>
+  <script>
+    const API_URL = "http://localhost:8080";
+
+    async function loadData() {
+      try {
+        const res = await fetch(`${API_URL}/data`);
+        const { data } = await res.json();
+        if (!data || data.length === 0) { document.getElementById("table-container").innerText = "Aucune donnée."; return; }
+        const keys = Object.keys(data[0]);
+        document.getElementById("table-container").innerHTML = `<table><thead><tr>${keys.map(k=>`<th>${k}</th>`).join("")}</tr></thead><tbody>${data.map(row=>`<tr>${keys.map(k=>`<td>${row[k]??""}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      } catch { document.getElementById("table-container").innerText = "Erreur de connexion."; }
+    }
+
+    async function addEntry() {
+      const name = document.getElementById("entry-name").value;
+      const value = document.getElementById("entry-value").value;
+      await fetch(`${API_URL}/data`, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({name, value}) });
+      loadData();
+    }
+
+    async function loadPoem() {
+      const topic = document.getElementById("poem-topic").value || "la nature";
+      document.getElementById("poem-box").innerText = "Génération...";
+      try {
+        const res = await fetch(`${API_URL}/poem?topic=${encodeURIComponent(topic)}`);
+        const data = await res.json();
+        document.getElementById("poem-box").innerText = data.poem;
+      } catch { document.getElementById("poem-box").innerText = "Erreur."; }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
