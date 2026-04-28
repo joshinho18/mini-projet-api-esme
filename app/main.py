@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from google.cloud import storage
 from datetime import datetime
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 import vertexai
 from vertexai.generative_models import GenerativeModel
 
@@ -13,6 +14,14 @@ app = FastAPI(
     title="Mini Projet API",
     description="Petite API réalisée avec FastAPI pour manipuler GCS et Vertex AI",
     version="1.0.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 def read_data():
     client = storage.Client()
@@ -40,14 +49,14 @@ def write_data(data):
         content_type="application/json"
     )
 
-def generate_poem():
+def generate_poem(topic: str):
     vertexai.init(
-        project="project-872b8442-97ae-4fad-8ca",
-        location="europe-west1"
+        project=os.getenv("GCP_PROJECT_ID"),
+        location=os.getenv("VERTEX_LOCATION", "europe-west1")
     )
 
-    model = GenerativeModel("gemini-2.5-flash")
-    prompt = "Écris un  petit poème sur les projets en groupe en informatique en étude supérieur."
+    model = GenerativeModel(os.getenv("VERTEX_MODEL", "gemini-2.5-flash"))
+    prompt = f"Ecris un petit poeme en francais sur le theme suivant: {topic}"
     response = model.generate_content(prompt)
     return response.text
 
@@ -72,6 +81,6 @@ def status():
     return {"server_time": datetime.now().isoformat()}
 
 @app.get("/poem")
-def get_poem():
-    poem = generate_poem()
-    return poem.split("\n")
+def get_poem(topic: str = "les projets en groupe en informatique"):
+    poem = generate_poem(topic)
+    return {"topic": topic, "poem": poem}

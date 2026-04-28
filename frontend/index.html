@@ -24,6 +24,11 @@
   <header><h1>Mini Projet API</h1></header>
   <main>
     <div class="card">
+      <h2>Configuration API</h2>
+      <input type="text" id="api-url-input" placeholder="URL API" />
+      <button onclick="saveApiUrl()">Enregistrer l'URL API</button>
+    </div>
+    <div class="card">
       <h2>Données</h2>
       <div id="table-container">Chargement...</div>
     </div>
@@ -41,7 +46,17 @@
     </div>
   </main>
   <script>
-    const API_URL = "http://localhost:8080";
+    let API_URL = localStorage.getItem("api_url") || "http://localhost:8080";
+    document.getElementById("api-url-input").value = API_URL;
+
+    function saveApiUrl() {
+      const nextUrl = document.getElementById("api-url-input").value.trim();
+      if (!nextUrl) return;
+      localStorage.setItem("api_url", nextUrl);
+      API_URL = nextUrl;
+      loadData();
+      document.getElementById("poem-box").innerText = "URL API mise a jour.";
+    }
 
     async function loadData() {
       try {
